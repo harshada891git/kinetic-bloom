@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Interactive Hand-Tracked Exotic Flower Garden</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinetic Bloom — Interactive Hand-Tracked Flower Garden</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
   :root {
     --panel-bg: rgba(12, 13, 20, 0.76);
@@ -34,8 +34,54 @@
     height: 100%;
     z-index: 1;
     cursor: grab;
+    touch-action: none;
   }
   #flowerCanvas:active { cursor: grabbing; }
+
+  /* Floating Top-Left Navigation Box (Desktop, Tablet & Mobile) */
+  #navBox {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 16px;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+  .nav-pill {
+    min-height: 32px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .nav-pill:hover,
+  .nav-pill.hand-hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  .nav-pill.active {
+    background: rgba(255, 94, 126, 0.22);
+    border-color: rgba(255, 94, 126, 0.55);
+    color: var(--text);
+  }
 
   /* Webcam PiP in bottom-right */
   #camContainer {
@@ -79,14 +125,15 @@
     pointer-events: none;
   }
 
-  /* Control Panel (Top-Left) */
+  /* Control Panel (Top-Left, sits cleanly below #navBox) */
   #uiPanel {
     position: fixed;
-    top: 16px;
+    top: 62px;
     left: 16px;
     width: 304px;
-    max-height: calc(100vh - 210px);
+    max-height: calc(100vh - 256px);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     padding: 15px;
     border-radius: 16px;
     background: var(--panel-bg);
@@ -95,7 +142,7 @@
     -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
     z-index: 20;
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    transition: opacity 0.22s ease, transform 0.22s ease;
   }
   #uiPanel.hidden {
     opacity: 0;
@@ -370,6 +417,13 @@
     line-height: 1.42;
     color: var(--muted);
     z-index: 15;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #hud.hidden,
+  #camContainer.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
   }
   #hud strong { color: var(--text); }
   .meter-row {
@@ -625,12 +679,72 @@
   }
 
   /* Capture Studio (clean UI-free photo & video recording) */
+  body.capture-studio #navBox,
   body.capture-studio #uiPanel,
   body.capture-studio #hud,
   body.capture-studio #camContainer,
   body.capture-studio #sphereWidget,
   body.capture-studio #showUiBtn {
     display: none !important;
+  }
+
+  /* Mobile & Tablet Responsive Layout */
+  @media (max-width: 900px) {
+    #navBox {
+      left: 10px;
+      top: max(10px, env(safe-area-inset-top));
+      gap: 4px;
+      padding: 4px;
+      max-width: calc(100vw - 20px);
+    }
+    .nav-pill {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    #uiPanel {
+      left: 10px;
+      right: 10px;
+      top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+      width: auto;
+      max-width: 360px;
+      padding: 13px;
+    }
+    #hud {
+      left: 10px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: min(calc(100vw - 20px), 310px);
+      z-index: 25;
+    }
+    #camContainer {
+      width: 124px;
+      right: 10px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      border-radius: 10px;
+    }
+    #sphereWidget {
+      top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+      right: 10px;
+      width: 158px;
+      padding: 8px;
+    }
+    #sphereCanvas {
+      width: 138px;
+      height: 138px;
+    }
+    #captureBar {
+      bottom: max(14px, env(safe-area-inset-bottom));
+      max-width: calc(100vw - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 8px 10px;
+      gap: 7px;
+      border-radius: 18px;
+    }
+    .cap-btn {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
   }
   #captureBar {
     position: fixed;
@@ -1092,7 +1206,15 @@
   </div>
 </div>
 
-<button class="ui-btn hand-target" id="showUiBtn" type="button">Show Controls (H)</button>
+<!-- Floating Navigation Box (Touch, Mouse & Hand Cursor friendly) -->
+<nav id="navBox" aria-label="Panel navigation">
+  <button class="nav-pill hand-target active" id="navMenuBtn" type="button">☰ Menu</button>
+  <button class="nav-pill hand-target active" id="navHudBtn" type="button">Gestures</button>
+  <button class="nav-pill hand-target active" id="navCamBtn" type="button">Cam</button>
+  <button class="nav-pill hand-target" id="navCleanBtn" type="button">Clean</button>
+</nav>
+
+<button class="ui-btn hand-target" id="showUiBtn" type="button" style="display:none;">Show Controls (H)</button>
 
 <!-- Top-Right 3D Direction Sphere Widget (shown in Custom Per-Flower mode) -->
 <div id="sphereWidget">
@@ -1323,8 +1445,10 @@ const state = {
   flowerCount: 4,
   seed: 19,
   debugMode: false,
-  handMode: 'auto',   // 'auto' (Auto Smart: Pinch + 2-Parallel-Palms) | 'grow' | 'camera'
+  handMode: 'auto',   // 'auto' (Auto Smart: Pinch + 1-Palm) | 'grow' | 'camera'
   uiHidden: false,
+  hudHidden: false,
+  camHidden: false,
   manualGrow: 1.0,
   manualBloom: 0.85,
   rawGrow: 1.0,
@@ -3794,11 +3918,82 @@ recToggleBtn.addEventListener('click', () => {
     }
   }, 1000);
 });
+const navMenuBtn = document.getElementById('navMenuBtn');
+const navHudBtn = document.getElementById('navHudBtn');
+const navCamBtn = document.getElementById('navCamBtn');
+const navCleanBtn = document.getElementById('navCleanBtn');
+const camContainerEl = document.getElementById('camContainer');
+const hudEl = document.getElementById('hud');
+
+function syncPanelHudGap() {
+  if (!uiPanel) return;
+  const topOffset = uiPanel.getBoundingClientRect().top || 62;
+  const hudVisible = hudEl && !state.hudHidden && window.innerWidth > 900;
+  const bottomReserve = hudVisible ? ((hudEl.offsetHeight || 155) + 28) : 16;
+  uiPanel.style.maxHeight = `${Math.max(180, window.innerHeight - topOffset - bottomReserve)}px`;
+}
+window.addEventListener('resize', syncPanelHudGap);
+if (typeof ResizeObserver !== 'undefined' && hudEl) {
+  new ResizeObserver(syncPanelHudGap).observe(hudEl);
+}
+
+function syncNavVisibility() {
+  uiPanel.classList.toggle('hidden', state.uiHidden);
+  if (hudEl) hudEl.classList.toggle('hidden', state.hudHidden);
+  if (camContainerEl) camContainerEl.classList.toggle('hidden', state.camHidden);
+
+  const allHidden = state.uiHidden && state.hudHidden && state.camHidden;
+  if (navMenuBtn) navMenuBtn.classList.toggle('active', !state.uiHidden);
+  if (navHudBtn) navHudBtn.classList.toggle('active', !state.hudHidden);
+  if (navCamBtn) navCamBtn.classList.toggle('active', !state.camHidden);
+  if (navCleanBtn) {
+    navCleanBtn.classList.toggle('active', allHidden);
+    navCleanBtn.textContent = allHidden ? 'Restore' : 'Clean';
+  }
+  document.getElementById('sphereWidget').classList.toggle(
+    'visible',
+    !state.uiHidden && state.direction === 'custom' && state.editingDirections
+  );
+  syncPanelHudGap();
+}
+
+navMenuBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  state.uiHidden = !state.uiHidden;
+  // On narrow screens, auto-hide Gestures HUD when opening Menu so they never collide
+  if (!state.uiHidden && window.innerWidth <= 900) state.hudHidden = true;
+  syncNavVisibility();
+});
+navHudBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  state.hudHidden = !state.hudHidden;
+  if (!state.hudHidden && window.innerWidth <= 900) state.uiHidden = true;
+  syncNavVisibility();
+});
+navCamBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  state.camHidden = !state.camHidden;
+  syncNavVisibility();
+});
+navCleanBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const allHidden = state.uiHidden && state.hudHidden && state.camHidden;
+  if (allHidden) {
+    const isMobile = window.innerWidth <= 900;
+    state.uiHidden = isMobile;
+    state.hudHidden = isMobile;
+    state.camHidden = false;
+  } else {
+    state.uiHidden = true;
+    state.hudHidden = true;
+    state.camHidden = true;
+  }
+  syncNavVisibility();
+});
+
 showUiBtn.addEventListener('click', () => {
   state.uiHidden = false;
-  uiPanel.classList.remove('hidden');
-  showUiBtn.classList.remove('visible');
-  document.getElementById('sphereWidget').classList.toggle('visible', state.direction === 'custom' && state.editingDirections);
+  syncNavVisibility();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -3809,11 +4004,16 @@ window.addEventListener('keydown', (e) => {
   if (k === 'r') { state.seed = Math.floor(Math.random() * 99999) + 1; rebuildPlant(); }
   if (k === 'h') {
     state.uiHidden = !state.uiHidden;
-    uiPanel.classList.toggle('hidden', state.uiHidden);
-    showUiBtn.classList.toggle('visible', state.uiHidden);
-    document.getElementById('sphereWidget').classList.toggle('visible', !state.uiHidden && state.direction === 'custom' && state.editingDirections);
+    syncNavVisibility();
   }
 });
+
+// On mobile & tablet viewports, start with Menu & Gestures collapsed so the 3D garden fills the screen
+if (window.innerWidth <= 900) {
+  state.uiHidden = true;
+  state.hudHidden = true;
+}
+syncNavVisibility();
 
 /* =========================================================================
    TOP-RIGHT 3D DIRECTION SPHERE WIDGET (Mouse Drag + Hand Pinch-Drag)
@@ -4341,7 +4541,7 @@ function updateHandCursorUI(dt, tipNormX, tipNormY, pinchRatio, active) {
 
   const elUnder = document.elementFromPoint(handUI.x, handUI.y);
   const target = elUnder ? elUnder.closest('.hand-target') : null;
-  handUI.overUI = Boolean(target || (elUnder && (elUnder.closest('#uiPanel') || elUnder.closest('#sphereWidget'))));
+  handUI.overUI = Boolean(target || (elUnder && (elUnder.closest('#uiPanel') || elUnder.closest('#sphereWidget') || elUnder.closest('#navBox'))));
 
   if (target !== handUI.hoveredEl) {
     clearHandHover();
@@ -4466,17 +4666,6 @@ const handCamState = {
 const _handCamOffset = new THREE.Vector3();
 const _handCamSpherical = new THREE.Spherical();
 const gestureModeBadge = document.getElementById('gestureModeBadge');
-const hudEl = document.getElementById('hud');
-function syncPanelHudGap() {
-  if (!uiPanel || !hudEl) return;
-  const hudH = hudEl.offsetHeight || 155;
-  uiPanel.style.maxHeight = `${Math.max(180, window.innerHeight - hudH - 44)}px`;
-}
-syncPanelHudGap();
-window.addEventListener('resize', syncPanelHudGap);
-if (typeof ResizeObserver !== 'undefined' && hudEl) {
-  new ResizeObserver(syncPanelHudGap).observe(hudEl);
-}
 
 function setGestureBadge(text, tone = 'neutral') {
   if (!gestureModeBadge) return;
